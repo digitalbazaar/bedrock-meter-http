@@ -31,6 +31,9 @@ describe('api', () => {
     it('setUseHandler', async () => {
       handlers.setUseHandler({handler: _h});
     });
+    it('setFetchHandler', async () => {
+      handlers.setFetchHandler({handler: _h});
+    });
     it('setCreateHandler without function', async () => {
       let err;
       try {
@@ -65,6 +68,16 @@ describe('api', () => {
       let err;
       try {
         handlers.setUseHandler({handler: null});
+      } catch(e) {
+        err = e;
+      }
+      should.exist(err);
+      err.name.should.equal('AssertionError');
+    });
+    it('setFetchHandler without function', async () => {
+      let err;
+      try {
+        handlers.setFetchHandler({handler: null});
       } catch(e) {
         err = e;
       }
@@ -109,6 +122,17 @@ describe('api', () => {
       let err;
       try {
         handlers.setUseHandler({handler: _h});
+      } catch(e) {
+        err = e;
+      }
+      should.exist(err);
+      err.name.should.equal('DuplicateError');
+    });
+    it('setFetchHandler twice', async () => {
+      handlers.setFetchHandler({handler: _h});
+      let err;
+      try {
+        handlers.setFetchHandler({handler: _h});
       } catch(e) {
         err = e;
       }
@@ -576,6 +600,13 @@ describe('api', () => {
       res.data.controller.should.equal(data.meter.controller);
       res.data.serviceId.should.equal(data.meter.serviceId);
       res.data.product.id.should.equal(data.meter.product.id);
+      res.data.limits.should.deep.equal({
+        operations: 10,
+        storage: 10,
+        attenuations: {
+          mock: {modules: ['recommended']}
+        }
+      });
       should.exist(res.data.usage);
       res.data.usage.available.storage.should.equal(100);
       res.data.usage.available.operations.should.equal(100);
