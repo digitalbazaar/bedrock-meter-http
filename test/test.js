@@ -22,6 +22,19 @@ bedrock.events.on('bedrock.init', async () => {
   handlers.setUpdateHandler({handler: ({meter} = {}) => ({meter})});
   handlers.setRemoveHandler({handler: ({meter} = {}) => ({meter})});
   handlers.setUseHandler({handler: ({meter} = {}) => ({meter})});
+  handlers.setFetchHandler({
+    handler({meter} = {}) {
+      // set limits for mock metered service
+      meter.limits = {
+        operations: 10,
+        storage: 10,
+        attenuations: {
+          mock: {modules: ['recommended']}
+        }
+      };
+      return {meter};
+    }
+  });
 });
 
 import '@bedrock/test';

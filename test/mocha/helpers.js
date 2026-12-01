@@ -94,14 +94,15 @@ export async function updateMeterUsage({meterId, meter, invocationSigner}) {
 
   const meterService =
     `${bedrock.config.server.baseUri}/meters/${meterId}/usage`;
-  return zcapClient.write({url: meterService, json: {meter}});
+  return zcapClient.write({url: meterService, json: meter});
 }
 
 export const HANDLER_COUNTS = {
   create: 0,
   update: 0,
   remove: 0,
-  use: 0
+  use: 0,
+  fetch: 0
 };
 
 export function clearHandlers() {
@@ -109,6 +110,7 @@ export function clearHandlers() {
   handlers._HANDLERS.update = null;
   handlers._HANDLERS.remove = null;
   handlers._HANDLERS.use = null;
+  handlers._HANDLERS.fetch = null;
 }
 
 export function setCountHandlers() {
@@ -136,6 +138,19 @@ export function setCountHandlers() {
       return {meter};
     }
   });
+  handlers.setFetchHandler({
+    handler: ({meter} = {}) => {
+      HANDLER_COUNTS.fetch++;
+      meter.limits = {
+        operations: 10,
+        storage: 10,
+        attenuations: {
+          mock: {modules: ['recommended']}
+        }
+      };
+      return {meter};
+    }
+  });
 }
 
 export function clearHandlerCounts() {
@@ -143,6 +158,7 @@ export function clearHandlerCounts() {
   HANDLER_COUNTS.update = 0;
   HANDLER_COUNTS.remove = 0;
   HANDLER_COUNTS.use = 0;
+  HANDLER_COUNTS.fetch = 0;
 }
 
 export function resetCountHandlers() {
