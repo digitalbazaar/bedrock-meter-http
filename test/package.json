@@ -22,6 +22,7 @@
     "@bedrock/mongodb": "^11.0.0",
     "@bedrock/server": "^5.1.0",
     "@bedrock/test": "^8.2.0",
+    "@bedrock/validation": "^7.1.1",
     "@bedrock/zcap-storage": "^9.0.0",
     "@digitalbazaar/did-method-key": "^4.0.0",
     "@digitalbazaar/ed25519-signature-2020": "^5.4.0",

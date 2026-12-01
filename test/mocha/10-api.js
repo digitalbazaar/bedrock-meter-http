@@ -674,8 +674,128 @@ describe('api', () => {
       }
       should.exist(err);
       should.not.exist(result);
-      err.status.should.equal(503);
-      err.message.should.contain('Service Unavailable');
+      err.status.should.equal(400);
+      err.data.type.should.equal('ValidationError');
+    });
+    it('reports and retrieves meter usage', async () => {
+      const {id: controller, keys} = getAppIdentity();
+      const invocationSigner = keys.capabilityInvocationKey.signer();
+
+      const meter = {
+        controller,
+        product: {
+          // mock ID for webkms service product
+          id: 'urn:uuid:80a82316-e8c2-11eb-9570-10bf48838a41',
+        },
+        // mock service id for webkms services
+        serviceId: 'did:key:z6MkwZ7AXrDpuVi5duY2qvVSx1tBkGmVnmRjDvvwzoVnAzC4',
+        usage: {storage: 99, operations: 99}
+      };
+
+      const {data, status} = await createMeter({meter, invocationSigner});
+
+      status.should.equal(201);
+      should.exist(data);
+      should.exist(data.meter);
+
+      // Use the secret seed of webkms service to generate capability
+      // invocation key pair and use it to get the signer
+      const seedMultibase = 'z1AWrfBoQx1mbiWBfWT7eksbtJf91v2pvEpwhoHDzezfaiH';
+      const decoded1 = decodeSecretKeySeed({secretKeySeed: seedMultibase});
+      const {methodFor} = await didKeyDriver.generate({seed: decoded1});
+      const invocationCapabilityKeyPair = methodFor(
+        {purpose: 'capabilityInvocation'});
+
+      // Get meter usage
+
+      const res = await getMeterUsage({
+        meterId: data.meter.id,
+        invocationSigner: invocationCapabilityKeyPair.signer()
+      });
+
+      should.exist(res);
+      res.status.should.equal(200);
+      should.exist(res.data.usage);
+      res.data.usage.available.storage.should.equal(100);
+      res.data.usage.available.operations.should.equal(100);
+
+      res.data.usage.storage.should.equal(0);
+      res.data.usage.operations.should.equal(0);
+
+      // report usage as the service associated with the meter
+      const updateMeter = {
+        id: 'ignored-body-id',
+        usage: {storage: 8, operations: 3}
+      };
+      let err;
+      let result;
+      try {
+        result = await updateMeterUsage({
+          meter: updateMeter,
+          meterId: data.meter.id,
+          invocationSigner: invocationCapabilityKeyPair.signer()
+        });
+      } catch(e) {
+        err = e;
+      }
+      should.not.exist(err);
+      should.exist(result);
+      result.status.should.equal(204);
+
+      const retry = await updateMeterUsage({
+        meter: updateMeter,
+        meterId: data.meter.id,
+        invocationSigner: invocationCapabilityKeyPair.signer()
+      });
+      retry.status.should.equal(204);
+
+      const usageResult = await getMeterUsage({
+        meterId: data.meter.id,
+        invocationSigner: invocationCapabilityKeyPair.signer()
+      });
+      should.not.exist(usageResult.data.usage.sequence);
+      usageResult.data.usage.storage.should.equal(8);
+      usageResult.data.usage.operations.should.equal(6);
+      usageResult.data.usage.available.storage.should.equal(100);
+      usageResult.data.usage.available.operations.should.equal(100);
+
+      let invalidResult;
+      let invalidError;
+      try {
+        invalidResult = await updateMeterUsage({
+          meter: {usage: {storage: 2, operations: -1}},
+          meterId: data.meter.id,
+          invocationSigner: invocationCapabilityKeyPair.signer()
+        });
+      } catch(e) {
+        invalidError = e;
+      }
+      should.not.exist(invalidResult);
+      should.exist(invalidError);
+      invalidError.status.should.equal(400);
+      invalidError.data.type.should.equal('ValidationError');
+
+      let unauthorizedResult;
+      let unauthorizedError;
+      try {
+        unauthorizedResult = await updateMeterUsage({
+          meter: {usage: {storage: 2, operations: 4}},
+          meterId: data.meter.id,
+          invocationSigner
+        });
+      } catch(e) {
+        unauthorizedError = e;
+      }
+      should.not.exist(unauthorizedResult);
+      should.exist(unauthorizedError);
+      unauthorizedError.status.should.equal(403);
+
+      const unchanged = await getMeterUsage({
+        meterId: data.meter.id,
+        invocationSigner: invocationCapabilityKeyPair.signer()
+      });
+      unchanged.data.usage.storage.should.equal(8);
+      unchanged.data.usage.operations.should.equal(6);
     });
   });
 });
