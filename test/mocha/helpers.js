@@ -94,7 +94,7 @@ export async function updateMeterUsage({meterId, meter, invocationSigner}) {
 
   const meterService =
     `${bedrock.config.server.baseUri}/meters/${meterId}/usage`;
-  return zcapClient.write({url: meterService, json: meter});
+  return zcapClient.write({url: meterService, json: {meter}});
 }
 
 export const HANDLER_COUNTS = {
