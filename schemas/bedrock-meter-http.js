@@ -10,14 +10,21 @@ const count = {
 export const updateMeterUsageBody = {
   title: 'updateMeterUsageBody',
   type: 'object',
-  required: ['usage'],
+  required: ['meter'],
   properties: {
-    usage: {
+    meter: {
       type: 'object',
-      required: ['storage', 'operations'],
+      required: ['sequence', 'usage'],
       properties: {
-        storage: count,
-        operations: count
+        sequence: count,
+        usage: {
+          type: 'object',
+          required: ['storage', 'operations'],
+          properties: {
+            storage: count,
+            operations: count
+          }
+        }
       }
     }
   }

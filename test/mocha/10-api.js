@@ -659,6 +659,7 @@ describe('api', () => {
           id: 'urn:uuid:80a82316-e8c2-11eb-9570-10bf48838a41'
         },
         serviceId: 'did:key:z6MkwZ7AXrDpuVi5duY2qvVSx1tBkGmVnmRjDvvwzoVnAzC4',
+        sequence: res.data.sequence + 1,
         usage: {available: {storage: 200, operations: 150}}
       };
       let err;
@@ -725,6 +726,7 @@ describe('api', () => {
       // report usage as the service associated with the meter
       const updateMeter = {
         id: 'ignored-body-id',
+        sequence: res.data.sequence + 1,
         usage: {storage: 8, operations: 3}
       };
       let err;
@@ -742,20 +744,30 @@ describe('api', () => {
       should.exist(result);
       result.status.should.equal(204);
 
-      const retry = await updateMeterUsage({
-        meter: updateMeter,
-        meterId: data.meter.id,
-        invocationSigner: invocationCapabilityKeyPair.signer()
-      });
-      retry.status.should.equal(204);
+      let retry;
+      let retryError;
+      try {
+        retry = await updateMeterUsage({
+          meter: updateMeter,
+          meterId: data.meter.id,
+          invocationSigner: invocationCapabilityKeyPair.signer()
+        });
+      } catch(e) {
+        retryError = e;
+      }
+      should.not.exist(retry);
+      should.exist(retryError);
+      retryError.status.should.equal(409);
+      retryError.data.type.should.equal('InvalidStateError');
 
       const usageResult = await getMeterUsage({
         meterId: data.meter.id,
         invocationSigner: invocationCapabilityKeyPair.signer()
       });
       should.not.exist(usageResult.data.usage.sequence);
+      usageResult.data.sequence.should.equal(updateMeter.sequence);
       usageResult.data.usage.storage.should.equal(8);
-      usageResult.data.usage.operations.should.equal(6);
+      usageResult.data.usage.operations.should.equal(3);
       usageResult.data.usage.available.storage.should.equal(100);
       usageResult.data.usage.available.operations.should.equal(100);
 
@@ -763,7 +775,10 @@ describe('api', () => {
       let invalidError;
       try {
         invalidResult = await updateMeterUsage({
-          meter: {usage: {storage: 2, operations: -1}},
+          meter: {
+            sequence: usageResult.data.sequence + 1,
+            usage: {storage: 2, operations: -1}
+          },
           meterId: data.meter.id,
           invocationSigner: invocationCapabilityKeyPair.signer()
         });
@@ -779,7 +794,10 @@ describe('api', () => {
       let unauthorizedError;
       try {
         unauthorizedResult = await updateMeterUsage({
-          meter: {usage: {storage: 2, operations: 4}},
+          meter: {
+            sequence: usageResult.data.sequence + 1,
+            usage: {storage: 2, operations: 4}
+          },
           meterId: data.meter.id,
           invocationSigner
         });
@@ -795,7 +813,7 @@ describe('api', () => {
         invocationSigner: invocationCapabilityKeyPair.signer()
       });
       unchanged.data.usage.storage.should.equal(8);
-      unchanged.data.usage.operations.should.equal(6);
+      unchanged.data.usage.operations.should.equal(3);
     });
   });
 });
