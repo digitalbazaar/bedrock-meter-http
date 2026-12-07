@@ -19,10 +19,10 @@ export const updateMeterUsageBody = {
         sequence: count,
         usage: {
           type: 'object',
-          required: ['storage', 'operations'],
+          required: ['storage', 'compute'],
           properties: {
             storage: count,
-            operations: count
+            compute: count
           }
         }
       }
