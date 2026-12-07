@@ -26,7 +26,7 @@ bedrock.events.on('bedrock.init', async () => {
     handler({meter} = {}) {
       // set limits for mock metered service
       meter.limits = {
-        operations: 10,
+        compute: 10,
         storage: 10,
         attenuations: {
           mock: {modules: ['recommended']}

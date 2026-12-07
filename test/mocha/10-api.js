@@ -601,7 +601,7 @@ describe('api', () => {
       res.data.serviceId.should.equal(data.meter.serviceId);
       res.data.product.id.should.equal(data.meter.product.id);
       res.data.limits.should.deep.equal({
-        operations: 10,
+        compute: 10,
         storage: 10,
         attenuations: {
           mock: {modules: ['recommended']}
@@ -656,7 +656,7 @@ describe('api', () => {
         },
         serviceId: 'did:key:z6MkwZ7AXrDpuVi5duY2qvVSx1tBkGmVnmRjDvvwzoVnAzC4',
         sequence: res.data.sequence + 1,
-        usage: {available: {storage: 200, operations: 150}}
+        usage: {available: {storage: 200, compute: 150}}
       };
       let err;
       let result;
@@ -686,7 +686,7 @@ describe('api', () => {
         },
         // mock service id for webkms services
         serviceId: 'did:key:z6MkwZ7AXrDpuVi5duY2qvVSx1tBkGmVnmRjDvvwzoVnAzC4',
-        usage: {storage: 99, operations: 99}
+        usage: {storage: 99, compute: 99}
       };
 
       const {data, status} = await createMeter({meter, invocationSigner});
@@ -714,13 +714,13 @@ describe('api', () => {
       res.status.should.equal(200);
       should.exist(res.data.usage);
       res.data.usage.storage.should.equal(0);
-      res.data.usage.operations.should.equal(0);
+      res.data.usage.compute.should.equal(0);
 
       // report usage as the service associated with the meter
       const updateMeter = {
         id: 'ignored-body-id',
         sequence: res.data.sequence + 1,
-        usage: {storage: 8, operations: 3}
+        usage: {storage: 8, compute: 3}
       };
       let err;
       let result;
@@ -760,7 +760,7 @@ describe('api', () => {
       should.not.exist(usageResult.data.usage.sequence);
       usageResult.data.sequence.should.equal(updateMeter.sequence);
       usageResult.data.usage.storage.should.equal(8);
-      usageResult.data.usage.operations.should.equal(3);
+      usageResult.data.usage.compute.should.equal(3);
       should.not.exist(usageResult.data.usage.available);
 
       let invalidResult;
@@ -769,7 +769,7 @@ describe('api', () => {
         invalidResult = await updateMeterUsage({
           meter: {
             sequence: usageResult.data.sequence + 1,
-            usage: {storage: 2, operations: -1}
+            usage: {storage: 2, compute: -1}
           },
           meterId: data.meter.id,
           invocationSigner: invocationCapabilityKeyPair.signer()
@@ -788,7 +788,7 @@ describe('api', () => {
         unauthorizedResult = await updateMeterUsage({
           meter: {
             sequence: usageResult.data.sequence + 1,
-            usage: {storage: 2, operations: 4}
+            usage: {storage: 2, compute: 4}
           },
           meterId: data.meter.id,
           invocationSigner
@@ -805,7 +805,7 @@ describe('api', () => {
         invocationSigner: invocationCapabilityKeyPair.signer()
       });
       unchanged.data.usage.storage.should.equal(8);
-      unchanged.data.usage.operations.should.equal(3);
+      unchanged.data.usage.compute.should.equal(3);
     });
   });
 });
