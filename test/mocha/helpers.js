@@ -142,7 +142,7 @@ export function setCountHandlers() {
     handler: ({meter} = {}) => {
       HANDLER_COUNTS.fetch++;
       meter.limits = {
-        operations: 10,
+        compute: 10,
         storage: 10,
         attenuations: {
           mock: {modules: ['recommended']}
