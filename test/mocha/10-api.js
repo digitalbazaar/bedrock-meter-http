@@ -806,6 +806,27 @@ describe('api', () => {
       });
       unchanged.data.usage.storage.should.equal(8);
       unchanged.data.usage.compute.should.equal(3);
+
+      // Check the legacy field and precedence when both fields are supplied.
+      const reports = [
+        {storage: 8, operations: 4},
+        {storage: 8, compute: 0, operations: 9}
+      ];
+      let sequence = unchanged.data.sequence;
+      for(const usage of reports) {
+        ++sequence;
+        const report = await updateMeterUsage({
+          meter: {sequence, usage},
+          meterId: data.meter.id,
+          invocationSigner: invocationCapabilityKeyPair.signer()
+        });
+        report.status.should.equal(204);
+        const current = await getMeterUsage({
+          meterId: data.meter.id,
+          invocationSigner: invocationCapabilityKeyPair.signer()
+        });
+        current.data.usage.compute.should.equal(7);
+      }
     });
   });
 });
