@@ -608,8 +608,6 @@ describe('api', () => {
         }
       });
       should.exist(res.data.usage);
-      res.data.usage.available.storage.should.equal(100);
-      res.data.usage.available.operations.should.equal(100);
     });
     it('fail to update', async () => {
       const {id: controller, keys} = getAppIdentity();
@@ -649,8 +647,6 @@ describe('api', () => {
       should.exist(res);
       res.status.should.equal(200);
       should.exist(res.data.usage);
-      res.data.usage.available.storage.should.equal(100);
-      res.data.usage.available.operations.should.equal(100);
 
       // Update meter usage
       const updateMeter = {
@@ -717,9 +713,6 @@ describe('api', () => {
       should.exist(res);
       res.status.should.equal(200);
       should.exist(res.data.usage);
-      res.data.usage.available.storage.should.equal(100);
-      res.data.usage.available.operations.should.equal(100);
-
       res.data.usage.storage.should.equal(0);
       res.data.usage.operations.should.equal(0);
 
@@ -768,8 +761,7 @@ describe('api', () => {
       usageResult.data.sequence.should.equal(updateMeter.sequence);
       usageResult.data.usage.storage.should.equal(8);
       usageResult.data.usage.operations.should.equal(3);
-      usageResult.data.usage.available.storage.should.equal(100);
-      usageResult.data.usage.available.operations.should.equal(100);
+      should.not.exist(usageResult.data.usage.available);
 
       let invalidResult;
       let invalidError;
