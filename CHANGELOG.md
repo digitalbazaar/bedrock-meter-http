@@ -1,5 +1,12 @@
 # bedrock-meter-http ChangeLog
 
+## 14.1.0 - 2026-12-11
+
+### Changed
+- Record remotely reported meter use via `@bedrock/meter@6.1`.
+- Prefer `compute` over `operations` for tracking compute.
+- Accept `sequence` for meter use updates.
+
 ## 14.0.0 - 2025-03-07
 
 ### Changed
