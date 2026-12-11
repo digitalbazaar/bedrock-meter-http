@@ -1,6 +1,6 @@
 # bedrock-meter-http ChangeLog
 
-## 14.2.0 - 2026-12-dd
+## 14.2.0 - 2026-12-11
 
 ### Changed
 - Allow unset meter `fetch` handler for backwards compatibility.
