@@ -323,7 +323,7 @@ describe('api', () => {
     beforeEach(async () => {
       resetCountHandlers();
     });
-    it('delete successfully', async () => {
+    it('disables the meter', async () => {
       // create meter --> get meter ---> delete meter ---> get meter
       const {id: controller, keys} = getAppIdentity();
       const invocationSigner = keys.capabilityInvocationKey.signer();
@@ -377,19 +377,46 @@ describe('api', () => {
       let result2;
       let err2;
       try {
-        // then try to get the meter again, should get meter not found error
+        // get the meter again to check that it was disabled
         result2 = await getMeter({meterId, invocationSigner});
       } catch(e) {
         err2 = e;
       }
-      should.not.exist(result2);
-      should.exist(err2);
-      const {data: data2, response} = err2;
-      // meter service should return a response with status code `404`
-      response.status.should.equal(404);
+      should.not.exist(err2);
+      result2.status.should.equal(200);
+      const {meter: disabledMeter} = result2.data;
+      disabledMeter.id.should.equal(meterId);
+      disabledMeter.controller.should.equal(meter.controller);
+      disabledMeter.product.id.should.equal(meter.product.id);
+      disabledMeter.disabled.should.equal(true);
+      disabledMeter.sequence.should.equal(data.meter.sequence + 1);
+    });
+    it('preserves usage and sequence on a repeated DELETE', async () => {
+      const {id: controller, keys} = getAppIdentity();
+      const invocationSigner = keys.capabilityInvocationKey.signer();
+      const meter = {
+        controller,
+        product: {id: 'urn:uuid:80a82316-e8c2-11eb-9570-10bf48838a41'},
+        serviceId: controller
+      };
+      const {data} = await createMeter({meter, invocationSigner});
+      const {id: meterId, sequence} = data.meter;
+      await updateMeterUsage({
+        meterId, invocationSigner,
+        meter: {
+          sequence: sequence + 1,
+          usage: {storage: 8, compute: 3}
+        }
+      });
 
-      data2.type.should.equal('NotFoundError');
-      data2.details.httpStatusCode.should.equal(404);
+      await deleteMeter({meterId, invocationSigner});
+      await deleteMeter({meterId, invocationSigner});
+
+      const res = await getMeterUsage({meterId, invocationSigner});
+      res.data.disabled.should.equal(true);
+      res.data.sequence.should.equal(sequence + 2);
+      res.data.usage.storage.should.equal(8);
+      res.data.usage.compute.should.equal(3);
     });
   });
   describe('http update meter', () => {
