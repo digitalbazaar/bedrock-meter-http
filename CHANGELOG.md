@@ -1,5 +1,11 @@
 # bedrock-meter-http ChangeLog
 
+## 14.3.0 - 2026-12-dd
+
+### Changed
+- Disable meters instead of deleting them on `DELETE /meters/:id`.
+- Include `disabled` in meter and usage GET responses.
+
 ## 14.2.0 - 2026-12-11
 
 ### Changed
